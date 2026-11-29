@@ -283,7 +283,13 @@ function dvBlockRoh(b, v) {
     (b.kinder || []).forEach(function (k) { tbody2.appendChild(dvBlock(k, v)); });
     te.appendChild(tbody2);
     if (klausurTeil && b.punkte != null) {
-      te.appendChild(tx('div', 'dv-teil-punkte-be', '(' + dvZahl(b.punkte) + ' BE)'));
+      // Die BE gehören direkt unter den Auftrag: Abstandhalter/Schreibraum
+      // (::: platz, ::: linien) am Ende der Teilaufgabe folgen erst danach,
+      // sonst stünde die Angabe näher an der nächsten Aufgabe als am eigenen Text.
+      var kinder = b.kinder || [];
+      var ab_ = kinder.length;
+      while (ab_ > 0 && (kinder[ab_ - 1].t === 'raster' || kinder[ab_ - 1].t === 'linien')) ab_--;
+      tbody2.insertBefore(tx('div', 'dv-teil-punkte-be', '(' + dvZahl(b.punkte) + ' BE)'), tbody2.children[ab_] || null);
     }
     return te;
   }

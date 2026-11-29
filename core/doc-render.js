@@ -490,6 +490,57 @@ function dvDeckblatt(doc, v) {
   return seite;
 }
 
+// ── Klausur-Stil: Nummern je Aufgabe ─────────────────────────────
+// Material, Abbildungen und Tabellen zählen in jeder Aufgabe neu und werden
+// mit der Aufgabennummer angezeigt (Material 2.1, Abb. 2.1 …). Im Text steht
+// nur die Nummer innerhalb der Aufgabe (M1, Abb. 1, Tab. 1) – so lässt sich
+// eine Aufgabe verschieben oder in eine andere Klausur übernehmen, ohne
+// Verweise umzuschreiben. Bereits gepunktete Angaben (M1.2) bleiben stehen.
+function dvNummernJeAufgabe(blocks) {
+  return blocks.map(function (b) {
+    if (b.t !== 'aufgabe') return b;
+    var a = JSON.parse(JSON.stringify(b));   // Parser-Ergebnis nicht verändern
+    var materialien = 0;
+    (function zaehlen(liste) {
+      liste.forEach(function (k) {
+        if (k.t === 'zwischen' && k.variante === 'material') k.nr = a.nr + '.' + (++materialien);
+        if (k.kinder) zaehlen(k.kinder);
+      });
+    })(a.kinder || []);
+
+    function verweise(s) {
+      if (typeof s !== 'string') return s;
+      return s
+        // "M3" nur, wenn die Aufgabe so viele Materialien hat – sonst bleibt
+        // der falsche Verweis sichtbar stehen.
+        .replace(/(^|[^\wÄÖÜäöüß])M([1-9]\d?)(?!\d|[.,]\d)/g, function (m, vor, n) {
+          return +n <= materialien ? vor + 'M' + a.nr + '.' + n : m;
+        })
+        .replace(/\b(Material|Materialien)(\s|&nbsp;)([1-9]\d?)(?!\d|[.,]\d)/g, function (m, wort, leer, n) {
+          return +n <= materialien ? wort + leer + a.nr + '.' + n : m;
+        })
+        .replace(/\b(Abb\.|Abbildung|Tab\.|Tabelle)(\s|&nbsp;)?([1-9]\d?)(?!\d|[.,]\d)/g, function (m, wort, leer, n) {
+          return wort + (leer || ' ') + a.nr + '.' + n;
+        });
+    }
+
+    (function anpassen(liste) {
+      liste.forEach(function (k) {
+        if (k.t === 'zwischen' && k.variante === 'kontext' && /^Arbeitsaufträge(\s+(zu\s+)?Aufgabe(\s*\d+)?)?$/i.test(k.html)) {
+          k.html = 'Arbeitsaufträge Aufgabe ' + a.nr;
+        } else if (k.html != null) k.html = verweise(k.html);
+        if (k.t === 'teil') k.titel = verweise(k.titel);
+        if (k.unterschrift) k.unterschrift = verweise(k.unterschrift);
+        if (k.kopf) k.kopf = k.kopf.map(verweise);
+        if (k.zeilen) k.zeilen = k.zeilen.map(function (z) { return z.map(verweise); });
+        if (k.items) k.items.forEach(function (it) { it.text = verweise(it.text); });
+        if (k.kinder) anpassen(k.kinder);
+      });
+    })(a.kinder || []);
+    return a;
+  });
+}
+
 // ── Dokument → Titelblock (separat) + Array von Fluss-Elementen ──
 // Der Titelblock wird NICHT mit in den Fluss gehängt: er soll über die
 // volle Seitenbreite gehen, auch wenn die Punkte-Spalte den restlichen
@@ -498,7 +549,8 @@ function docRender(doc, v) {
   var nodes = [];
   var gesamt = dvGesamtpunkte(doc.blocks);
   var hatAbschluss = false;
-  doc.blocks.forEach(function (b) {
+  var blocks = v.aufgabe.stil === 'klausur' ? dvNummernJeAufgabe(doc.blocks) : doc.blocks;
+  blocks.forEach(function (b) {
     if (b.t === 'abschluss') { b.gesamtpunkte = gesamt; hatAbschluss = true; }
     // Klausur-Stil: jede Aufgabe beginnt auf einer neuen Seite (auf einer
     // leeren Seite wird der Umbruch von docPaginate ignoriert).

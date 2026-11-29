@@ -180,6 +180,7 @@ function dvEditorZeigen() {
   dvReiterLeisteZeichnen();
   dvKopfFormularZeichnen(kopf);
   dvHighlightAktualisieren();
+  dvBilderPanelAktualisieren();
 }
 
 function dvAbschnittWaehlen(i) {

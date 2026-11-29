@@ -140,7 +140,7 @@
 .dv-kopf-zeile .finp { width: 100%; box-sizing: border-box; }
 
 /* Bilder-Panel */
-.dv-bilder-panel { flex-shrink: 0; max-height: 220px; overflow-y: auto; padding: 10px 14px; background: var(--surf2); border-bottom: 1px solid var(--bord); }
+.dv-bilder-panel { flex-shrink: 0; max-height: 38vh; overflow-y: auto; padding: 10px 14px; background: var(--surf2); border-bottom: 1px solid var(--bord); }
 .dv-bilder-panel.dv-bilder-eingeklappt { max-height: none; overflow-y: visible; padding-bottom: 10px; }
 .dv-bilder-titel {
   display: flex; align-items: center; gap: 6px; cursor: pointer;

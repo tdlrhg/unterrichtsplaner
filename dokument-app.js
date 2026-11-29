@@ -733,15 +733,23 @@ var _dvBilderOffen = localStorage.getItem('dv_bilder_offen') !== 'false';
 function dvBilderPanelAktualisieren() {
   var wrap = document.getElementById('dv-bilder-panel');
   if (!wrap) return;
+  var scrollVorher = wrap.scrollTop; // das Neuaufbauen soll nicht nach oben springen
   wrap.innerHTML = '';
-  var bilder = dvBilderImText();
+  var alle = dvBilderImText();
+  var bilder = alle, ueberschrift = 'Bilder im Dokument';
+  // Im Aufgabenreiter nur die Bilder dieser Aufgabe.
+  if (DV.reiterModus && DV.abschnitt > 0) {
+    var von = dvZeilenOffset(), bis = von + DV.teile[DV.abschnitt].split('\n').length;
+    bilder = alle.filter(function (b) { return b.zeile >= von && b.zeile < bis; });
+    ueberschrift = 'Bilder in Aufgabe ' + DV.abschnitt;
+  }
   if (!bilder.length) { wrap.style.display = 'none'; return; }
   wrap.style.display = '';
   wrap.classList.toggle('dv-bilder-eingeklappt', !_dvBilderOffen);
 
   var titelZeile = mk('div', 'dv-bilder-titel');
   titelZeile.appendChild(tx('span', 'dv-bilder-pfeil', _dvBilderOffen ? '▾' : '▸'));
-  titelZeile.appendChild(tx('span', '', '🖼 Bilder im Dokument (' + bilder.length + ')'));
+  titelZeile.appendChild(tx('span', '', '🖼 ' + ueberschrift + ' (' + bilder.length + ')'));
   titelZeile.onclick = function () {
     _dvBilderOffen = !_dvBilderOffen;
     localStorage.setItem('dv_bilder_offen', String(_dvBilderOffen));
@@ -757,11 +765,11 @@ function dvBilderPanelAktualisieren() {
     var hochBtn = btn('▲', 'btn btn-ghost btn-xs');
     hochBtn.title = 'Mit vorherigem Bild tauschen';
     hochBtn.disabled = idx === 0;
-    hochBtn.onclick = function () { dvBilderVertauschen(idx, idx - 1); };
+    hochBtn.onclick = function () { dvBilderVertauschen(alle.indexOf(b), alle.indexOf(bilder[idx - 1])); };
     var runterBtn = btn('▼', 'btn btn-ghost btn-xs');
     runterBtn.title = 'Mit nächstem Bild tauschen';
     runterBtn.disabled = idx === bilder.length - 1;
-    runterBtn.onclick = function () { dvBilderVertauschen(idx, idx + 1); };
+    runterBtn.onclick = function () { dvBilderVertauschen(alle.indexOf(b), alle.indexOf(bilder[idx + 1])); };
     reihenfolge.appendChild(hochBtn);
     reihenfolge.appendChild(runterBtn);
     row.appendChild(reihenfolge);
@@ -847,6 +855,7 @@ function dvBilderPanelAktualisieren() {
 
     wrap.appendChild(row);
   });
+  wrap.scrollTop = scrollVorher;
 }
 
 // ── Reiter umschalten ────────────────────────────────────────────

@@ -436,8 +436,10 @@ function dvDateiLaden(file) {
     return;
   }
 
-  // Wie bei "Neu" und "Beispiel laden": nicht ungefragt ueberschreiben.
-  if (DV.quelle.trim() && !confirm('Der aktuelle Inhalt wird durch „' + file.name + '" ersetzt.\n\nFortfahren?')) return;
+  // In einem Aufgabenreiter ersetzt die Datei nur diese Aufgabe (nachgefragt
+  // wird dann in dvAufgabeAusDatei). Sonst wie bei "Neu": nicht ungefragt.
+  var zielAufgabe = DV.reiterModus ? DV.abschnitt : 0;
+  if (!zielAufgabe && DV.quelle.trim() && !confirm('Der aktuelle Inhalt wird durch „' + file.name + '" ersetzt.\n\nFortfahren?')) return;
 
   var r = new FileReader();
   r.onload = function () {
@@ -446,6 +448,7 @@ function dvDateiLaden(file) {
       alert('„' + file.name + '" enthaelt keinen lesbaren Text und wurde nicht uebernommen.');
       return;
     }
+    if (zielAufgabe && dvAufgabeAusDatei(text, file.name, zielAufgabe)) return;
     DV.quelle = dvBilderAusTextAuslagern(text);
     DV.abschnitt = 0;
     dvFeldNeu();

@@ -306,6 +306,61 @@ function dvAufgabeLoeschen() {
   dvAbschnitteGeaendert();
 }
 
+// Bildkennungen, die in einem Text verwendet werden.
+function dvBildKennungen(text) {
+  var ids = [], re = /!\[[^\]]*\]\(([^)\s]+)/g, m;
+  while ((m = re.exec(text))) ids.push(m[1]);
+  return ids;
+}
+
+// Datei laden, während ein Aufgabenreiter offen ist: nur diese Aufgabe
+// ersetzen. Rückgabe false = der Aufrufer soll das ganze Dokument ersetzen.
+function dvAufgabeAusDatei(roh, name, ziel) {
+  var text = String(roh).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
+  var kopf = dvKopfHerausloesen(text);
+  var teile = dvTeilen(kopf ? kopf.rest : text);
+  var aufgaben = teile.slice(1);
+
+  if (!aufgaben.length) {
+    alert('In „' + name + '" gibt es keine Zeile mit „## Aufgabe". Es wurde nichts geändert.');
+    return true;
+  }
+  if (aufgaben.length > 1) {
+    return !confirm('„' + name + '" enthält ' + aufgaben.length + ' Aufgaben.\n\n'
+      + 'OK: die GANZE Klausur durch die Datei ersetzen.\nAbbrechen: nichts ändern.');
+  }
+
+  // Text vor der Überschrift (z.B. Kommentare) nicht verlieren.
+  var neu = aufgaben[0];
+  if (teile[0].trim()) neu = neu.replace(/\n*$/, '\n\n') + teile[0].trim() + '\n';
+
+  var fehlend = dvBildKennungen(DV.teile[ziel]).filter(function (id) {
+    return dvBildKennungen(neu).indexOf(id) < 0;
+  }).length;
+  if (!confirm('Aufgabe ' + ziel + ' durch „' + name + '" ersetzen?\nDie anderen Aufgaben bleiben unverändert.'
+    + (fehlend ? '\n\nAchtung: ' + fehlend + (fehlend === 1 ? ' Bild' : ' Bilder')
+      + ' der jetzigen Aufgabe kommt in der Datei nicht vor.' : ''))) return true;
+
+  if (kopf) {
+    var vorhanden = dvKopfLesen(DV.teile[0]);
+    var belegt = Object.keys(vorhanden).some(function (k) { return vorhanden[k]; });
+    if (!belegt || confirm('Die Datei enthält Kopfdaten. Sollen sie den bisherigen Kopf ersetzen?')) {
+      Object.keys(kopf.werte).forEach(function (k) {
+        DV.teile[0] = dvKopfSetzen(DV.teile[0], k, kopf.werte[k]);
+      });
+    }
+  }
+
+  DV.teile[ziel] = dvMitLeerzeile(dvBilderAusTextAuslagern(neu));
+  DV.abschnitt = ziel;
+  dvTeileUebernehmen();
+  localStorage.setItem('dv_quelle', DV.quelle);
+  dvBilderSpeichern();
+  dvFeldNeu();
+  dvUpdate();
+  return true;
+}
+
 // Steht im Feld nur die von "+" vorbereitete Überschrift und wird eine ganze
 // Aufgabe eingefügt, ersetzt sie diese – sonst entstünde "## Aufgabe ## Aufgabe".
 function dvVorEinfuegen(e) {

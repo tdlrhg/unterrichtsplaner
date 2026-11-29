@@ -12,7 +12,7 @@ var DV_KOPF_FELDER = [
   ['thema',     'Thema'],
   ['stufe',     'Stufe'],
   ['schuljahr', 'Schuljahr'],
-  ['datum',     'Datum (JJJJ-MM-TT)'],
+  ['datum',     'Datum (TT.MM.JJJJ)'],
   ['zeit',      'Zeit in Minuten']
 ];
 var DV_UEBERSCHRIFT = /^\s*##(\s|$)/;
@@ -92,6 +92,12 @@ function dvKopfHerausloesen(text) {
     werte: dvKopfLesen('---\n' + m[2] + '---'),
     rest: (text.slice(0, m.index) + text.slice(m.index + m[0].length)).replace(/^\n+/, '')
   };
+}
+
+// Steht im Dokument noch JJJJ-MM-TT (aus Dateien oder dem Chat), zeigt das
+// Formular TT.MM.JJJJ. Auf dem Blatt erscheinen beide Schreibweisen gleich.
+function dvDatumEuropaeisch(wert) {
+  return String(wert).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
 }
 
 // ── Zustand ──────────────────────────────────────────────────────
@@ -235,6 +241,10 @@ function dvKopfFormularZeichnen(sichtbar) {
     var inp = document.createElement('input');
     inp.className = 'finp';
     inp.value = werte[f[0]] || '';
+    if (f[0] === 'datum') {
+      inp.value = dvDatumEuropaeisch(inp.value);
+      inp.placeholder = 'TT.MM.JJJJ';
+    }
     inp.oninput = function () { uebernehmen(dvKopfSetzen(DV.teile[0], f[0], inp.value)); };
     zeile.appendChild(inp);
     form.appendChild(zeile);

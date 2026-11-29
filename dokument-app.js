@@ -190,7 +190,7 @@ var DV_INLINE_BAUSTEINE = [
 
 // Fügt an der Cursorposition einen neuen Block ein (eigene Zeile).
 var DV_BLOCK_BAUSTEINE = [
-  { label: 'Aufgabe',    titel: 'Neue Aufgabe (##)',                       text: '## Aufgabe ' + DV_CURSOR + '[P]\n' },
+  { label: 'Aufgabe',    titel: 'Neue Aufgabe (##)',                       cls: 'dv-baustein-aufgabe', text: '## Aufgabe ' + DV_CURSOR + '[P]\n' },
   { label: 'a)',         titel: 'Neue Teilaufgabe (###)',                  text: '### ' + DV_CURSOR + '[P]\n' },
   { trenner: true },
   { label: 'Kontext',    titel: 'Zwischenüberschrift "Kontext" (####)',    text: '#### Kontext\n' + DV_CURSOR },
@@ -226,8 +226,8 @@ function dvBausteinEinfuegen(vorlage) {
   text = davor + text + danach;
   cursorRel += davor.length;
 
-  DV.quelle = vorher + text + nachher;
-  ta.value = DV.quelle;
+  ta.value = vorher + text + nachher;
+  dvFeldUebernehmen(ta.value);
   var pos = vorher.length + cursorRel;
   ta.setSelectionRange(pos, pos);
   ta.focus();
@@ -245,8 +245,8 @@ function dvFormatUmschliessen(marker) {
   var ausgewaehlt = ta.value.slice(start, ende) || 'Text';
   var text = marker + ausgewaehlt + marker;
 
-  DV.quelle = ta.value.slice(0, start) + text + ta.value.slice(ende);
-  ta.value = DV.quelle;
+  ta.value = ta.value.slice(0, start) + text + ta.value.slice(ende);
+  dvFeldUebernehmen(ta.value);
   var neuStart = start + marker.length;
   ta.setSelectionRange(neuStart, neuStart + ausgewaehlt.length);
   ta.focus();
@@ -266,8 +266,8 @@ function dvBruchEinfuegen() {
   var nenner = '4';
   var text = '{' + zaehler + '/' + nenner + '}';
 
-  DV.quelle = ta.value.slice(0, start) + text + ta.value.slice(ende);
-  ta.value = DV.quelle;
+  ta.value = ta.value.slice(0, start) + text + ta.value.slice(ende);
+  dvFeldUebernehmen(ta.value);
   var nennerStart = start + 1 + zaehler.length + 1;
   ta.setSelectionRange(nennerStart, nennerStart + nenner.length);
   ta.focus();
@@ -292,7 +292,7 @@ function dvCursorZuVorschau() {
     var ta = document.getElementById('dv-ta');
     var pages = document.getElementById('dv-pages');
     if (!ta || !pages || document.activeElement !== ta) return;
-    var zeile = ta.value.slice(0, ta.selectionStart).split('\n').length;
+    var zeile = ta.value.slice(0, ta.selectionStart).split('\n').length + dvZeilenOffset();
     var bloecke = pages.querySelectorAll('[data-zeile]');
     var treffer = null;
     for (var i = 0; i < bloecke.length; i++) {
@@ -317,16 +317,16 @@ function dvVorschauZuCursor(e) {
   if (!zeile) return;
   var ta = document.getElementById('dv-ta');
   if (!ta) return;
-  var zeilen = ta.value.split('\n');
+  var zeilen = DV.quelle.split('\n');
   var pos = 0;
   for (var i = 0; i < zeile - 1 && i < zeilen.length; i++) pos += zeilen[i].length + 1;
   _dvSyncAktiv = true;
-  ta.focus();
-  ta.setSelectionRange(pos, pos);
+  dvCursorSetzen(pos);
   setTimeout(function () { _dvSyncAktiv = false; }, 300);
 }
 
 function dvUpdate() {
+  dvEditorAbgleichen();
   dvHighlightAktualisieren();
   var v = dvVorlage(DV.vorlageId);
   var doc = docParse(DV.quelle);
@@ -447,8 +447,8 @@ function dvDateiLaden(file) {
       return;
     }
     DV.quelle = dvBilderAusTextAuslagern(text);
-    var ta = document.getElementById('dv-ta');
-    if (ta) ta.value = DV.quelle;
+    DV.abschnitt = 0;
+    dvFeldNeu();
     localStorage.setItem('dv_quelle', DV.quelle);
     dvBilderSpeichern();
     dvUpdate();
@@ -469,6 +469,13 @@ async function dvBildEinfuegen(file, cursorPos) {
   if (!istBild) { alert('„' + (file ? file.name : '') + '" wird nicht als Bild erkannt. Unterstützt werden z.B. jpg, png, gif, webp, heic.'); return; }
   var ta = document.getElementById('dv-ta');
   var pos = cursorPos != null ? cursorPos : (ta ? ta.selectionStart : DV.quelle.length);
+  if (DV.reiterModus) {
+    if (DV.abschnitt === 0) { alert('Bitte zuerst den Reiter der Aufgabe wählen, in die das Bild soll.'); return; }
+    // Ganz am Anfang des Felds stünde das Bild vor der Überschrift und damit
+    // in der vorherigen Aufgabe – dann hinter die erste Zeile setzen.
+    if (pos === 0 && ta) pos = (ta.value + '\n').indexOf('\n') + 1;
+    pos = Math.min(pos, DV.teile[DV.abschnitt].length) + dvAbschnittOffset(DV.teile, DV.abschnitt);
+  }
   // Position 0 nur akzeptieren, wenn dort kein Frontmatter (---...---) steht –
   // sonst rutscht das Bild davor und zerstört die Metadaten. Stattdessen
   // direkt hinter das Frontmatter setzen.
@@ -511,10 +518,11 @@ async function dvBildEinfuegen(file, cursorPos) {
   DV.quelle = vorher + markdown + nachher;
 
   if (ta) {
-    ta.value = DV.quelle;
     var neuePos = (vorher + markdown).length;
-    ta.setSelectionRange(neuePos, neuePos);
-    ta.focus();
+    // Reiter bleibt: der Cursor wird eine Stelle vor das Ende gesetzt, damit
+    // er nicht in den nächsten Abschnitt rutscht.
+    dvFeldNeu();
+    dvCursorSetzen(DV.reiterModus ? neuePos - 1 : neuePos);
   }
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
@@ -617,8 +625,7 @@ function dvBilderVertauschen(indexA, indexB) {
   zeilen[zA] = zeilen[zB];
   zeilen[zB] = tausch;
   DV.quelle = zeilen.join('\n');
-  var ta = document.getElementById('dv-ta');
-  if (ta) ta.value = DV.quelle;
+  dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
 }
@@ -648,8 +655,7 @@ function dvBildUebernehmen(src, aenderungen) {
     }
   }
   DV.quelle = zeilen.join('\n');
-  var ta = document.getElementById('dv-ta');
-  if (ta) ta.value = DV.quelle;
+  dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
 }
@@ -661,8 +667,7 @@ function dvBildAusDokumentEntfernen(src) {
     return !(m && m[2] === src);
   }).join('\n');
   delete DV.bilder[src];
-  var ta = document.getElementById('dv-ta');
-  if (ta) ta.value = DV.quelle;
+  dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvBilderSpeichern();
   dvUpdate();
@@ -892,6 +897,7 @@ function dvRenderApp() {
   // Reiter 1: Quelltext
   var inhalt = mk('div', 'dv-pane-inhalt');
   inhalt.id = 'dv-inhalt-pane';
+  DV.reiterModus = false; // dvUpdate() baut die Reiter neu auf
 
   var edHdr = mk('div', 'dv-editor-hdr');
   edHdr.appendChild(tx('span', 'fl', 'Inhalt'));
@@ -930,18 +936,18 @@ function dvRenderApp() {
       if (DV.quelle.trim() && !confirm('Aktuellen Inhalt verwerfen und ein neues Dokument beginnen?')) return;
       DV.dokumentId = null;
       DV.quelle = '';
-      document.getElementById('dv-ta').value = '';
+      DV.abschnitt = 0;
+      dvFeldNeu();
       localStorage.setItem('dv_quelle', '');
-      dvHighlightAktualisieren();
       dvUpdate();
     }));
     dateiMenu.appendChild(dvMenuEintrag('📄 Beispiel laden', function () {
       if (DV.quelle.trim() && !confirm('Aktuellen Inhalt durch das Beispiel ersetzen?')) return;
       DV.dokumentId = null;
       DV.quelle = DV_DEMO;
-      document.getElementById('dv-ta').value = DV.quelle;
+      DV.abschnitt = 0;
+      dvFeldNeu();
       localStorage.setItem('dv_quelle', DV.quelle);
-      dvHighlightAktualisieren();
       dvUpdate();
     }));
     dateiMenu.appendChild(mk('div', 'dv-datei-menu-trenner'));
@@ -966,8 +972,8 @@ function dvRenderApp() {
           var aktiv = e.id === DV.dokumentId;
           dateiMenu.appendChild(dvMenuEintrag((aktiv ? '● ' : '') + (e.titel || 'Ohne Titel'), function () {
             dvDokumentLaden(e.id).then(function () {
-              document.getElementById('dv-ta').value = DV.quelle;
-              dvHighlightAktualisieren();
+              DV.abschnitt = 0;
+              dvFeldNeu();
               dvSelectAktualisieren();
               dvVorlagenPanelNeu();
               dvUpdate();
@@ -1028,6 +1034,12 @@ function dvRenderApp() {
     });
     return leiste;
   }
+  var reiter = mk('div', 'dv-reiter');
+  reiter.id = 'dv-reiter';
+  inhalt.appendChild(reiter);
+  var kopfForm = mk('div', 'dv-kopf-form');
+  kopfForm.id = 'dv-kopf-form';
+  inhalt.appendChild(kopfForm);
   inhalt.appendChild(dvBausteinLeiste(DV_INLINE_BAUSTEINE, 'dv-format-leiste-inline', 'Text'));
   inhalt.appendChild(dvBausteinLeiste(DV_BLOCK_BAUSTEINE, 'dv-format-leiste-block', 'Einfügen'));
 
@@ -1045,7 +1057,11 @@ function dvRenderApp() {
   ta.spellcheck = false;
   ta.value = DV.quelle;
   ta.placeholder = '# Titel\n\n## Aufgabe 1 [5P]\nAufgabentext …\n\n::: linien n=4';
-  ta.oninput = function (e) { DV.quelle = e.target.value; dvHighlightAktualisieren(); dvUpdateSpaeter(); };
+  ta.oninput = function (e) { dvFeldUebernehmen(e.target.value); dvHighlightAktualisieren(); dvUpdateSpaeter(); };
+  ta.addEventListener('paste', function (e) {
+    dvVorEinfuegen(e);
+    setTimeout(dvNachEinfuegen, 0);
+  });
   ta.addEventListener('scroll', function () {
     backdrop.scrollTop = ta.scrollTop;
     backdrop.scrollLeft = ta.scrollLeft;

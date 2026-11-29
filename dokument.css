@@ -125,6 +125,20 @@
 .dv-editor-fuss { padding: 8px 14px; border-top: 1px solid var(--bord); font-size: 11px; color: var(--tx3); display: flex; justify-content: space-between; gap: 8px; }
 .dv-warn { color: var(--red); }
 
+/* Klausurstil: Reiter Kopf · Aufgabe 1 · … (views/dokument-abschnitte.js) */
+.dv-reiter, .dv-kopf-form { display: none; }
+.dv-reiter-modus .dv-reiter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--bord); flex-shrink: 0; }
+.dv-reiter-knopf { border: 1px solid var(--bord); border-bottom: none; border-radius: 6px 6px 0 0; background: var(--surf2); color: var(--tx2); font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; cursor: pointer; }
+.dv-reiter-knopf.aktiv { background: var(--surf); color: var(--pri); border-color: var(--pri); }
+.dv-reiter-aktionen { margin-left: auto; display: flex; gap: 4px; padding-bottom: 4px; }
+.dv-reiter-warnung { width: 100%; color: var(--red); font-size: 11px; padding: 4px 0; }
+.dv-reiter-modus .dv-baustein-aufgabe { display: none; }
+.dv-kopf-offen .dv-kopf-form { display: block; flex: 1; overflow-y: auto; padding: 14px; }
+.dv-kopf-offen .dv-format-leiste, .dv-kopf-offen .dv-ed-wrap { display: none; }
+.dv-kopf-zeile { display: block; margin-bottom: 10px; }
+.dv-kopf-zeile span { display: block; font-size: 11px; font-weight: 600; color: var(--tx2); margin-bottom: 3px; }
+.dv-kopf-zeile .finp { width: 100%; box-sizing: border-box; }
+
 /* Bilder-Panel */
 .dv-bilder-panel { flex-shrink: 0; max-height: 220px; overflow-y: auto; padding: 10px 14px; background: var(--surf2); border-bottom: 1px solid var(--bord); }
 .dv-bilder-panel.dv-bilder-eingeklappt { max-height: none; overflow-y: visible; padding-bottom: 10px; }

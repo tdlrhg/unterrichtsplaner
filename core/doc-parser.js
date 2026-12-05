@@ -43,6 +43,13 @@ function docInline(s) {
 
 // ── Punkteangabe am Zeilenende: [8P] (8 P) [2,5 BE] [4] ──────────
 function docPunkte(text) {
+  // Hinter den Punkten darf noch eine kursive Zeitschätzung stehen:
+  // "Runde auf Hunderter. (2P) *(ca. 3 min)*"
+  var zusatz = String(text).match(/\*\([^*]*\)\*\s*$/);
+  if (zusatz) {
+    var vorn = docPunkte(String(text).slice(0, zusatz.index));
+    if (vorn.punkte != null) return { text: (vorn.text + ' ' + zusatz[0]).trim(), punkte: vorn.punkte };
+  }
   var m = String(text).match(/[\[(]\s*(\d+(?:[.,]\d+)?)\s*(?:P|BE|Pkt\.?|Punkte?)?\s*[\])]\s*$/i);
   if (!m) return { text: String(text).trim(), punkte: null };
   return {

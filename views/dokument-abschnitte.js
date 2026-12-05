@@ -141,6 +141,21 @@ function dvFeldUebernehmen(text) {
   dvTeileUebernehmen();
 }
 
+// Wird das Textfeld neu gefüllt, rollt der Browser ans Ende. Diese Funktion
+// merkt sich Ausschnitt (und Cursor) und liefert eine, die beides wiederherstellt.
+function dvAnsichtMerken() {
+  var ta = document.getElementById('dv-ta');
+  if (!ta) return function () {};
+  var oben = ta.scrollTop, von = ta.selectionStart, bis = ta.selectionEnd, abschnitt = DV.abschnitt;
+  return function (mitCursor) {
+    if (DV.abschnitt !== abschnitt) return;
+    if (mitCursor) ta.setSelectionRange(von, bis);
+    ta.scrollTop = oben;
+    // Safari rollt nach dem Fokussieren erst verzögert zum Cursor.
+    requestAnimationFrame(function () { ta.scrollTop = oben; });
+  };
+}
+
 // DV.quelle wurde als Ganzes geändert (Laden, Bilder-Panel …): Textfeld neu füllen.
 function dvFeldNeu() {
   if (DV.reiterModus) dvNeuAufteilen();

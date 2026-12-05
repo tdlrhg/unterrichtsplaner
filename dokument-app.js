@@ -518,6 +518,7 @@ async function dvBildEinfuegen(file, cursorPos) {
   var nachher = DV.quelle.slice(pos);
   // Auf eigener Zeile einfügen, mit Leerzeile davor falls nötig
   if (vorher && !/\n\n$/.test(vorher)) markdown = (/\n$/.test(vorher) ? '\n' : '\n\n') + markdown;
+  var zurAnsicht = dvAnsichtMerken();
   DV.quelle = vorher + markdown + nachher;
 
   if (ta) {
@@ -529,6 +530,7 @@ async function dvBildEinfuegen(file, cursorPos) {
   }
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
+  zurAnsicht(false); // Cursor bleibt hinter dem neuen Bild
 }
 
 // ── Bilder-Panel: Breite/Ausrichtung per Auswahlfeld statt Text-Fummelei ──
@@ -628,9 +630,11 @@ function dvBilderVertauschen(indexA, indexB) {
   zeilen[zA] = zeilen[zB];
   zeilen[zB] = tausch;
   DV.quelle = zeilen.join('\n');
+  var zurAnsicht = dvAnsichtMerken();
   dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
+  zurAnsicht(true);
 }
 
 function dvBildZeileBauen(alt, src, breite, ausrichtung, unterschrift) {
@@ -658,9 +662,11 @@ function dvBildUebernehmen(src, aenderungen) {
     }
   }
   DV.quelle = zeilen.join('\n');
+  var zurAnsicht = dvAnsichtMerken();
   dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvUpdate();
+  zurAnsicht(true);
 }
 
 function dvBildAusDokumentEntfernen(src) {
@@ -670,10 +676,12 @@ function dvBildAusDokumentEntfernen(src) {
     return !(m && m[2] === src);
   }).join('\n');
   delete DV.bilder[src];
+  var zurAnsicht = dvAnsichtMerken();
   dvFeldNeu();
   localStorage.setItem('dv_quelle', DV.quelle);
   dvBilderSpeichern();
   dvUpdate();
+  zurAnsicht(true);
 }
 
 // Erkennt und entfernt einfarbigen/transparenten Rand automatisch – kein

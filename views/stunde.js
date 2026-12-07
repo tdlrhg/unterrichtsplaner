@@ -674,14 +674,8 @@ Antworte NUR als JSON-Objekt. WICHTIG: Keine Zeilenumbrüche innerhalb von Strin
   tb.appendChild(tafel);
   tc.appendChild(tb);
   below.appendChild(tc);
-
-  const lc = mk('div', 'card');
-  lc.appendChild(cardHdr('Erläuterungen für die Lehrkraft'));
-  const lb = mk('div', 'card-body');
-  lb.appendChild(fieldArea('', stunde.lehrerkommentar || '',
-    v => { stunde.lehrerkommentar = v; scheduleSave(); }, 'min-height:120px;'));
-  lc.appendChild(lb);
-  below.appendChild(lc);
+  // „Erläuterungen für die Lehrkraft" ist entfernt; stunde.lehrerkommentar
+  // bleibt in den Daten, falls dort doch etwas steht.
 
   secs.appendChild(below);
 }

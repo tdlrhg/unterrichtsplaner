@@ -702,7 +702,7 @@ textarea::placeholder { color: #c4cdd6; }
 .plan-sec-arr { font-size: 11px; color: var(--tx3); padding-left: 4px; flex-shrink: 0; }
 .plan-sec-body { padding: 16px; border-top: 1px solid var(--bord); }
 .s1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.plan-below { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 16px 16px; }
+.plan-below { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 0 16px 16px; }
 .plan-below .card { margin: 0; }
 @media (max-width: 860px) { .s1-grid { grid-template-columns: 1fr; } .plan-below { grid-template-columns: 1fr; } }
 

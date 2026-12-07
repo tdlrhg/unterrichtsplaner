@@ -642,6 +642,19 @@ Antworte NUR als JSON-Objekt. WICHTIG: Keine Zeilenumbrüche innerhalb von Strin
   s5body.appendChild(pb);
 
   // ══════════════════════════════════════════════════════════════════
+  // Rückblick — wie die Stunde gelaufen ist, was beim nächsten Mal anders wird
+  // ══════════════════════════════════════════════════════════════════
+  const rbFertig = !!(stunde.rueckblick || '').trim();
+  const { body: sRbBody } = mkSec(0, 'Rückblick', 'rueckblick', rbFertig ? '✓' : 'leer', rbFertig);
+  const rbTA = document.createElement('textarea');
+  rbTA.className = 'finp'; rbTA.rows = 4;
+  rbTA.value = stunde.rueckblick || '';
+  rbTA.placeholder = 'Wie ist die Stunde gelaufen? Was ändere ich beim nächsten Mal?';
+  rbTA.style.cssText = 'font-size:13px;width:100%;resize:vertical;';
+  rbTA.oninput = () => { stunde.rueckblick = rbTA.value; scheduleSave(); };
+  sRbBody.appendChild(rbTA);
+
+  // ══════════════════════════════════════════════════════════════════
   // UNTERHALB DER SEKTIONEN: Tafelbild + Lehrerkommentar
   // ══════════════════════════════════════════════════════════════════
   const below = mk('div', 'plan-below');

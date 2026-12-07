@@ -28,7 +28,7 @@ function renderStundenBody(div, stunde, fp) {
   // ── Accordion-Helper ───────────────────────────────────────────
   // Die Nummern zählen sich selbst hoch, damit neue Abschnitte nichts verschieben
   let secNr = 0;
-  function mkSec(num, title, key, statusText, fertig) {
+  function mkSec(num, title, key, statusText, fertig, ziel) {
     num = ++secNr;
     const isOpen = stunde._uiOpen[key] !== false;
     const sec = mk('div', 'plan-sec');
@@ -51,7 +51,7 @@ function renderStundenBody(div, stunde, fp) {
     };
     sec.appendChild(hdr);
     sec.appendChild(body);
-    secs.appendChild(sec);
+    (ziel || secs).appendChild(sec);
     return { body, acts };
   }
 
@@ -195,8 +195,11 @@ Antworte NUR als JSON-Array von Strings:
   // ══════════════════════════════════════════════════════════════════
   if (!Array.isArray(stunde.material)) stunde.material = [];
   const matAnz = stunde.material.length;
+  // Material (links) und Glossar (rechts) stehen nebeneinander
+  const paar = mk('div', 'plan-sec-paar');
+  secs.appendChild(paar);
   const { body: s2body, acts: s2acts } = mkSec(2, 'Material', 'material',
-    matAnz ? '✓ ' + matAnz : 'offen', matAnz > 0);
+    matAnz ? '✓ ' + matAnz : 'offen', matAnz > 0, paar);
 
   const matAddBtn = btn('+ Material', 'btn btn-ghost btn-xs');
   s2acts.appendChild(matAddBtn);
@@ -294,24 +297,11 @@ Antworte NUR als JSON-Array von Strings:
   renderMaterial();
 
   // ══════════════════════════════════════════════════════════════════
-  // Notizen — eigener Abschnitt
-  // ══════════════════════════════════════════════════════════════════
-  const notFertig = !!(stunde.notizen || '').trim();
-  const { body: sNotBody } = mkSec(0, 'Notizen', 'notizen', notFertig ? '✓' : 'leer', notFertig);
-  const notTA = document.createElement('textarea');
-  notTA.className = 'finp'; notTA.rows = 3;
-  notTA.value = stunde.notizen || '';
-  notTA.placeholder = 'Materialhinweise, offene Fragen, Erinnerungen …';
-  notTA.style.cssText = 'font-size:13px;width:100%;resize:vertical;';
-  notTA.oninput = () => { stunde.notizen = notTA.value; scheduleSave(); };
-  sNotBody.appendChild(notTA);
-
-  // ══════════════════════════════════════════════════════════════════
   // Glossar — Begriffstabelle der Stunde
   // ══════════════════════════════════════════════════════════════════
   if (!Array.isArray(stunde.glossar)) stunde.glossar = [];
   const glAnz = stunde.glossar.length;
-  const { body: sGlBody, acts: sGlActs } = mkSec(0, 'Glossar', 'glossar', glAnz ? '✓ ' + glAnz : 'leer', glAnz > 0);
+  const { body: sGlBody, acts: sGlActs } = mkSec(0, 'Glossar', 'glossar', glAnz ? '✓ ' + glAnz : 'leer', glAnz > 0, paar);
   const glAddBtn = btn('+ Begriff', 'btn btn-ghost btn-xs');
   sGlActs.appendChild(glAddBtn);
   const glWrap = mk('div', '');
@@ -357,6 +347,19 @@ Antworte NUR als JSON-Array von Strings:
     scheduleSave(); renderGlossar(neu.id);
   };
   renderGlossar();
+
+  // ══════════════════════════════════════════════════════════════════
+  // Notizen — eigener Abschnitt
+  // ══════════════════════════════════════════════════════════════════
+  const notFertig = !!(stunde.notizen || '').trim();
+  const { body: sNotBody } = mkSec(0, 'Notizen', 'notizen', notFertig ? '✓' : 'leer', notFertig);
+  const notTA = document.createElement('textarea');
+  notTA.className = 'finp'; notTA.rows = 3;
+  notTA.value = stunde.notizen || '';
+  notTA.placeholder = 'Materialhinweise, offene Fragen, Erinnerungen …';
+  notTA.style.cssText = 'font-size:13px;width:100%;resize:vertical;';
+  notTA.oninput = () => { stunde.notizen = notTA.value; scheduleSave(); };
+  sNotBody.appendChild(notTA);
 
   // Der Abschnitt „Methoden" (Einstieg/Erarbeitung/Sicherung mit KI-Vorschlag)
   // ist entfernt. Die Methoden stehen in der Phasentabelle; stunde.methoden

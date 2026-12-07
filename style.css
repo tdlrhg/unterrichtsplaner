@@ -689,6 +689,8 @@ textarea::placeholder { color: #c4cdd6; }
 
 /* ── Stunden-Akkordeon ── */
 .plan-sections { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.plan-sec-paar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: start; }
+@media (max-width: 900px) { .plan-sec-paar { grid-template-columns: minmax(0,1fr); } }
 .plan-sec { background: var(--surf); border: 1px solid var(--bord); border-radius: var(--r); box-shadow: var(--sh); overflow: hidden; }
 .plan-sec-hdr { display: flex; align-items: center; gap: 10px; padding: 11px 16px; cursor: pointer; user-select: none; transition: background .15s; }
 .plan-sec-hdr:hover { background: var(--bg2); }

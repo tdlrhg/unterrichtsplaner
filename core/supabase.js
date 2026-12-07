@@ -40,7 +40,8 @@ async function sbUpload(path, obj) {
 async function sbDownload(path) {
   const url = _URL + '/storage/v1/object/' + BUCKET + '/' + path;
   const headers = { 'apikey': _KEY, 'Authorization': 'Bearer ' + _KEY };
-  const res = await fetch(url, { headers });
+  // no-store: nie einen alten Stand aus dem Browser-Cache laden
+  const res = await fetch(url, { headers, cache: 'no-store' });
   if (!res.ok) return null;
   return await res.json();
 }

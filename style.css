@@ -1249,3 +1249,20 @@ textarea::placeholder { color: #c4cdd6; }
 .zp-band-reihe .zp-band-txt { font-weight:700; font-size:12px; line-height:1.25; }
 .zp-band-std { display:block; font-weight:500; font-size:10.5px; color:var(--tx2); }
 .zp-band:hover { filter:brightness(.95); }
+
+/* Phasentabelle: Ziel der Phase unter dem Titel */
+.ph-ziel { display:flex; align-items:baseline; gap:4px; font-size:12px; }
+.ph-ziel-lbl { font-weight:700; color:var(--tx2); flex:0 0 auto; }
+.ph-ziel-inp { flex:1; border:none; background:transparent; font-size:12px; font-family:inherit; color:var(--tx2); resize:none; overflow:hidden; line-height:1.35; padding:0; }
+.ph-ziel-inp:focus { outline:none; }
+.ph-ziel-inp::placeholder { color:var(--tx3); opacity:.6; }
+
+/* Glossar der Stunde */
+.gl-table { width:100%; border-collapse:collapse; font-size:13px; }
+.gl-table th { text-align:left; font-size:11px; font-weight:700; color:var(--tx2); text-transform:uppercase; letter-spacing:.5px; padding:4px 6px; border-bottom:1px solid var(--bord); }
+.gl-table th:first-child { width:28%; }
+.gl-table th:last-child { width:30px; }
+.gl-table td { padding:2px 6px; border-bottom:1px solid var(--bord); vertical-align:top; }
+.gl-feld { width:100%; border:none; background:transparent; font-size:13px; font-family:inherit; resize:none; overflow:hidden; line-height:1.4; padding:4px 0; display:block; }
+.gl-table td:first-child .gl-feld { font-weight:600; }
+.gl-feld:focus { outline:none; }

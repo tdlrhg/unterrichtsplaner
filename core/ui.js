@@ -218,8 +218,8 @@ function phasenTable(stunde) {
   });
   tbl.appendChild(colgroup);
 
-  const PHASEN_TYP_FARBE = { Einstieg: '#3b82f6', Erarbeitung: '#10b981', Sicherung: '#f59e0b' };
-  const PHASEN_TYPEN = ['Einstieg', 'Erarbeitung', 'Sicherung'];
+  const PHASEN_TYP_FARBE = { Einstieg: '#3b82f6', Erarbeitung: '#10b981', 'Übung': '#8b5cf6', Sicherung: '#f59e0b', Organisation: '#64748b' };
+  const PHASEN_TYPEN = ['Einstieg', 'Erarbeitung', 'Übung', 'Sicherung', 'Organisation'];
 
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
@@ -299,6 +299,21 @@ function phasenTable(stunde) {
     titI.oninput = e => { phase.titel = e.target.value; titWachsen(); scheduleSave(); };
     titI.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Titel bleibt einzeilig gemeint
     setTimeout(titWachsen, 0);
+    // Ziel der Phase: eigene Zeile „Ziel: …" unter dem Titel
+    const zielZeile = mk('div', 'ph-ziel');
+    zielZeile.appendChild(tx('span', 'ph-ziel-lbl', 'Ziel:'));
+    const zielI = document.createElement('textarea');
+    zielI.rows = 1; zielI.value = phase.ziel || ''; zielI.placeholder = '…';
+    zielI.className = 'ph-ziel-inp';
+    const zielWachsen = () => { zielI.style.height = 'auto'; zielI.style.height = (zielI.scrollHeight + 2) + 'px'; };
+    zielI.oninput = () => {
+      const v = zielI.value;
+      if (v.trim()) phase.ziel = v; else delete phase.ziel;
+      zielWachsen(); scheduleSave();
+    };
+    zielI.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+    setTimeout(zielWachsen, 0);
+    zielZeile.appendChild(zielI);
     const inhTA = document.createElement('textarea');
     inhTA.value = phase.inhalt || ''; inhTA.placeholder = 'Inhalt / Aktivität…';
     inhTA.style.cssText = 'border:none;background:transparent;font-size:13px;width:100%;font-family:inherit;resize:none;display:block;overflow:hidden;line-height:1.45;';
@@ -310,7 +325,7 @@ function phasenTable(stunde) {
     };
     inhTA.oninput = e => { phase.inhalt = e.target.value; inhWachsen(); scheduleSave(); };
     setTimeout(inhWachsen, 0);
-    ti.appendChild(titI); ti.appendChild(inhTA);
+    ti.appendChild(titI); ti.appendChild(zielZeile); ti.appendChild(inhTA);
     tr.appendChild(ti);
 
     // Methode (aus METHDB, gefiltert nach Phasentyp)
@@ -345,7 +360,8 @@ function phasenTable(stunde) {
         dd.innerHTML = ''; dd.style.display = 'none';
         // Pool: wenn Typ gesetzt → METHDB gefiltert; sonst alles; Fallback: METHODEN-Liste
         let pool = METHDB.length ? METHDB : METHODEN.map(n => ({ id: null, name: n, phasen: [], beschreibung: '' }));
-        if (phase.typ) pool = pool.filter(m => !m.phasen?.length || m.phasen.includes(phase.typ));
+        // Die Methoden-DB kennt nur Einstieg/Erarbeitung/Sicherung — bei Übung und Organisation nicht filtern
+        if (['Einstieg', 'Erarbeitung', 'Sicherung'].includes(phase.typ)) pool = pool.filter(m => !m.phasen?.length || m.phasen.includes(phase.typ));
         if (q) pool = pool.filter(m => m.name.toLowerCase().includes(q) || (m.beschreibung||'').toLowerCase().includes(q));
         pool = pool.slice(0, 8);
         if (!pool.length) return;

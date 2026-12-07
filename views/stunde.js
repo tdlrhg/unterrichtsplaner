@@ -26,7 +26,10 @@ function renderStundenBody(div, stunde, fp) {
   div.appendChild(secs);
 
   // ── Accordion-Helper ───────────────────────────────────────────
+  // Die Nummern zählen sich selbst hoch, damit neue Abschnitte nichts verschieben
+  let secNr = 0;
   function mkSec(num, title, key, statusText, fertig) {
+    num = ++secNr;
     const isOpen = stunde._uiOpen[key] !== false;
     const sec = mk('div', 'plan-sec');
     const hdr = mk('div', 'plan-sec-hdr');
@@ -192,7 +195,7 @@ Antworte NUR als JSON-Array von Strings:
   // ══════════════════════════════════════════════════════════════════
   if (!Array.isArray(stunde.material)) stunde.material = [];
   const matAnz = stunde.material.length;
-  const { body: s2body, acts: s2acts } = mkSec(2, 'Material & Notizen', 'material',
+  const { body: s2body, acts: s2acts } = mkSec(2, 'Material', 'material',
     matAnz ? '✓ ' + matAnz : 'offen', matAnz > 0);
 
   const matAddBtn = btn('+ Material', 'btn btn-ghost btn-xs');
@@ -290,18 +293,70 @@ Antworte NUR als JSON-Array von Strings:
   };
   renderMaterial();
 
-  // Notizen — die KI schreibt hier hinein (createStunde/updateStunde)
-  const notLabel = tx('div', '', 'Notizen');
-  notLabel.style.cssText = 'font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;'
-    + 'letter-spacing:.5px;margin:14px 0 6px;';
-  s2body.appendChild(notLabel);
+  // ══════════════════════════════════════════════════════════════════
+  // Notizen — eigener Abschnitt
+  // ══════════════════════════════════════════════════════════════════
+  const notFertig = !!(stunde.notizen || '').trim();
+  const { body: sNotBody } = mkSec(0, 'Notizen', 'notizen', notFertig ? '✓' : 'leer', notFertig);
   const notTA = document.createElement('textarea');
   notTA.className = 'finp'; notTA.rows = 3;
   notTA.value = stunde.notizen || '';
   notTA.placeholder = 'Materialhinweise, offene Fragen, Erinnerungen …';
   notTA.style.cssText = 'font-size:13px;width:100%;resize:vertical;';
   notTA.oninput = () => { stunde.notizen = notTA.value; scheduleSave(); };
-  s2body.appendChild(notTA);
+  sNotBody.appendChild(notTA);
+
+  // ══════════════════════════════════════════════════════════════════
+  // Glossar — Begriffstabelle der Stunde
+  // ══════════════════════════════════════════════════════════════════
+  if (!Array.isArray(stunde.glossar)) stunde.glossar = [];
+  const glAnz = stunde.glossar.length;
+  const { body: sGlBody, acts: sGlActs } = mkSec(0, 'Glossar', 'glossar', glAnz ? '✓ ' + glAnz : 'leer', glAnz > 0);
+  const glAddBtn = btn('+ Begriff', 'btn btn-ghost btn-xs');
+  sGlActs.appendChild(glAddBtn);
+  const glWrap = mk('div', '');
+  sGlBody.appendChild(glWrap);
+  function renderGlossar(fokusId) {
+    glWrap.innerHTML = '';
+    if (!stunde.glossar.length) {
+      const leer = tx('div', '', 'Noch keine Begriffe.');
+      leer.style.cssText = 'font-size:12px;color:var(--tx3);';
+      glWrap.appendChild(leer);
+      return;
+    }
+    const tbl = mk('table', 'gl-table');
+    const kopf = document.createElement('tr');
+    ['Begriff', 'Erklärung', ''].forEach(h => kopf.appendChild(tx('th', '', h)));
+    tbl.appendChild(kopf);
+    stunde.glossar.forEach(g => {
+      const tr = document.createElement('tr');
+      const feld = (wert, ph, key) => {
+        const td = document.createElement('td');
+        const ta = document.createElement('textarea');
+        ta.rows = 1; ta.value = wert || ''; ta.placeholder = ph; ta.className = 'gl-feld';
+        const wachsen = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+        ta.oninput = () => { g[key] = ta.value; wachsen(); scheduleSave(); };
+        setTimeout(wachsen, 0);
+        td.appendChild(ta); tr.appendChild(td);
+        return ta;
+      };
+      const bIn = feld(g.begriff, 'Begriff', 'begriff');
+      feld(g.erklaerung, 'Erklärung', 'erklaerung');
+      const tdx = document.createElement('td');
+      const del = mk('button', 'mat-knopf'); del.textContent = '✕'; del.title = 'Begriff entfernen';
+      del.onclick = () => { stunde.glossar = stunde.glossar.filter(x => x.id !== g.id); scheduleSave(); renderGlossar(); };
+      tdx.appendChild(del); tr.appendChild(tdx);
+      tbl.appendChild(tr);
+      if (g.id === fokusId) setTimeout(() => bIn.focus(), 0);
+    });
+    glWrap.appendChild(tbl);
+  }
+  glAddBtn.onclick = () => {
+    const neu = { id: uid(), begriff: '', erklaerung: '' };
+    stunde.glossar.push(neu);
+    scheduleSave(); renderGlossar(neu.id);
+  };
+  renderGlossar();
 
   // Der Abschnitt „Methoden" (Einstieg/Erarbeitung/Sicherung mit KI-Vorschlag)
   // ist entfernt. Die Methoden stehen in der Phasentabelle; stunde.methoden

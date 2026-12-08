@@ -164,6 +164,34 @@ function dvAbschneiden(el, box) {
   return rest;
 }
 
+// ── Hinter h=auto auftrennen ─────────────────────────────────────
+// h=auto heißt "Rest der Seite frei": Alles, was danach noch im selben
+// Block steht, gehört auf die nächste Seite. Ohne Trennung würde es beim
+// Strecken unten aus der Seite geschoben. Gibt dieses Reststück zurück,
+// oder null, wenn nach dem Freiraum nichts mehr folgt.
+function dvNachAutoTrennen(el) {
+  var body = el.querySelector(':scope > [data-splitbody]');
+  if (!body) return null;
+  var kinder = Array.prototype.slice.call(body.children);
+  for (var i = 0; i < kinder.length; i++) {
+    var k = kinder[i];
+    var istAuto = k.hasAttribute('data-auto-hoehe');
+    if (!istAuto && !k.querySelector('[data-auto-hoehe]')) continue;
+    var kindRest = istAuto ? null : dvNachAutoTrennen(k);
+    var danach = kinder.slice(i + 1);
+    var folgtEtwas = danach.some(function (x) { return !x.classList.contains('dv-box-reserve'); });
+    if (!kindRest && !folgtEtwas) return null;
+    var rest = el.cloneNode(false);
+    var restBody = body.cloneNode(false);
+    if (kindRest) restBody.appendChild(kindRest);
+    danach.forEach(function (x) { restBody.appendChild(x); });
+    rest.appendChild(restBody);
+    el.removeAttribute('data-punkte'); // Punkte stehen erst am Ende, wie bei dvAbschneiden
+    return rest;
+  }
+  return null;
+}
+
 // ── Punkte-Spalte füllen ─────────────────────────────────────────
 // Läuft NACH der Seitenaufteilung über das fertige DOM: sucht pro Seite
 // alle Elemente mit Punktwert (Teilaufgaben, oder Aufgaben ohne Teile)
@@ -314,7 +342,21 @@ function docPaginate(container, nodes, v, meta, aufgabenSummen, titelblock) {
     });
   }
 
-  var queue = nodes.slice();
+  var queue = [];
+  nodes.forEach(function (n) {
+    while (n) {
+      queue.push(n);
+      if (!n.hasAttribute('data-auto-hoehe') && !n.querySelector('[data-auto-hoehe]')) break;
+      var danach = dvNachAutoTrennen(n);
+      queue.push(mk('div', 'dv-brk dv-brk-auto')); // nach dem Freiraum neue Seite
+      n = danach;
+    }
+  });
+  // Ausnahme: Der Abschlusskasten darf unter dem Freiraum auf derselben Seite stehen.
+  queue = queue.filter(function (n, i) {
+    var folgt = queue[i + 1];
+    return !(n.classList.contains('dv-brk-auto') && folgt && folgt.classList.contains('dv-abschluss'));
+  });
   var schutz = 0;
 
   while (queue.length && schutz++ < 4000) {
@@ -365,6 +407,8 @@ function docPaginate(container, nodes, v, meta, aufgabenSummen, titelblock) {
     var verfuegbar = content.clientHeight - letzterBlock.offsetTop;
     var reserveDanach = content.querySelector('.dv-box-reserve');
     if (reserveDanach && (letzterBlock.compareDocumentPosition(reserveDanach) & 4)) verfuegbar -= reserveDanach.offsetHeight;
+    var kasten = content.querySelector('.dv-abschluss');
+    if (kasten) verfuegbar -= kasten.offsetHeight + 4 * DV_PX_PRO_MM;
     if (verfuegbar > letzterBlock.offsetHeight) letzterBlock.style.height = verfuegbar + 'px';
   });
 

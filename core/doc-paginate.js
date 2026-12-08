@@ -182,6 +182,9 @@ function dvPunkteSpalteFuellen(seiten, v, aufgabenSummen) {
     // offsetTop/-Height sind transform-unabhängige Layout-Werte, offsetParent
     // von [data-punkte]-Elementen ist .dv-content (position: absolute).
     var zellen = Array.prototype.filter.call(content.querySelectorAll('[data-punkte]'), function (el) {
+      // Eine Aufgabe ohne Teilaufgaben bekäme sonst dieselbe Zahl zweimal:
+      // als Zelle und im Gesamtkasten. Dann genügt der Kasten.
+      if (v.punkteSpalte.gesamtbox && el.classList.contains('dv-aufgabe')) return false;
       return !el.querySelector('[data-punkte]');
     });
     zellen.forEach(function (el) {
